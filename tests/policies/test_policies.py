@@ -792,6 +792,31 @@ def test_act_temporal_ensembler():
         torch.testing.assert_close(online_avg, offline_avg, rtol=1e-4, atol=1e-4)
 
 
+@pytest.mark.parametrize("coefficient", [-100.0, -2.0, -0.1, 0.0, 0.01, 0.1, 2.0, 100.0])
+@pytest.mark.parametrize(
+    ("dtype", "atol"),
+    [(torch.float32, 2e-6), (torch.float16, 4e-3), (torch.bfloat16, 3e-2), (torch.float64, 1e-12)],
+)
+@pytest.mark.parametrize("chunk_size", [1, 100])
+def test_act_temporal_ensembler_stable_weights(coefficient, dtype, atol, chunk_size):
+    """The normalized online average must stay finite and agree with a float64 reference."""
+    ensembler = ACTTemporalEnsembler(coefficient, chunk_size)
+    generator = torch.Generator().manual_seed(0)
+    episode_length = chunk_size + 5
+    sequence = (2 * torch.rand(2, episode_length, chunk_size, 3, generator=generator) - 1).to(dtype)
+    for step in range(episode_length):
+        actual = ensembler.update(sequence[:, step])
+        n = min(step + 1, chunk_size)
+        history = sequence[:, torch.arange(step + 1 - n, step + 1), torch.arange(n - 1, -1, -1)]
+        weights = torch.softmax(-coefficient * torch.arange(n, dtype=torch.float64), dim=0)
+        expected = (history.double() * weights[None, :, None]).sum(dim=1)
+        assert actual.dtype == dtype
+        assert torch.isfinite(actual).all()
+        torch.testing.assert_close(actual.double(), expected, rtol=0, atol=atol)
+    ensembler.reset()
+    torch.testing.assert_close(ensembler.update(sequence[:, 0]), sequence[:, 0, 0])
+
+
 def test_vqbet_discretize_keeps_buffers_on_device():
     """Regression test: VQBeTHead.discretize() must not move registered buffers off the model device.
 
