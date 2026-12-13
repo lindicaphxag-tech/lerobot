@@ -25,7 +25,8 @@ class Replay:
     def dist2(self,l,u):
         t=iv.mpf([float(l),float(u)]);a,b=[self.point(path,p,t) for path,p in zip(self.paths,self.points)];return sum((x-y)**2 for x,y in zip(a,b))
     def verify(self,rad,leaves,maxnodes=20000):
-        rsq=I(rad)**2;stack=list(leaves);n=0
+        rsq=I(rad)**2;stack=sorted(leaves);n=0
+        if not stack or stack[0][0]!=0 or stack[-1][1]!=1 or any(a[1]!=b[0] or a[0]>=a[1] for a,b in zip(stack,stack[1:])) or stack[-1][0]>=stack[-1][1]:return False,0
         while stack:
             if n>=maxnodes:return False,n
             l,u=stack.pop();n+=1
