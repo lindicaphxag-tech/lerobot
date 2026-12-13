@@ -795,7 +795,7 @@ def test_act_temporal_ensembler():
 @pytest.mark.parametrize("coefficient", [-100.0, -2.0, -0.1, 0.0, 0.01, 0.1, 2.0, 100.0])
 @pytest.mark.parametrize(
     ("dtype", "atol"),
-    [(torch.float32, 2e-6), (torch.float16, 4e-3), (torch.bfloat16, 3e-2), (torch.float64, 1e-12)],
+    [(torch.float32, 2e-6), (torch.float16, 2.5e-4), (torch.bfloat16, 2e-3), (torch.float64, 1e-12)],
 )
 @pytest.mark.parametrize("chunk_size", [1, 100])
 def test_act_temporal_ensembler_stable_weights(coefficient, dtype, atol, chunk_size):
@@ -815,6 +815,24 @@ def test_act_temporal_ensembler_stable_weights(coefficient, dtype, atol, chunk_s
         torch.testing.assert_close(actual.double(), expected, rtol=0, atol=atol)
     ensembler.reset()
     torch.testing.assert_close(ensembler.update(sequence[:, 0]), sequence[:, 0, 0])
+
+
+def test_act_temporal_ensembler_reset_restores_float64_weights():
+    """A previous float32 episode must not permanently round float64 weights."""
+    chunk_size = 100
+    ensembler = ACTTemporalEnsembler(0.01, chunk_size)
+    ensembler.update(torch.zeros(2, chunk_size, 3, dtype=torch.float32))
+    ensembler.reset()
+
+    generator = torch.Generator().manual_seed(0)
+    sequence = torch.rand(2, chunk_size + 5, chunk_size, 3, generator=generator, dtype=torch.float64)
+    for step in range(sequence.shape[1]):
+        actual = ensembler.update(sequence[:, step])
+        n = min(step + 1, chunk_size)
+        history = sequence[:, torch.arange(step + 1 - n, step + 1), torch.arange(n - 1, -1, -1)]
+        weights = torch.softmax(-0.01 * torch.arange(n, dtype=torch.float64), dim=0)
+        expected = (history * weights[None, :, None]).sum(dim=1)
+        torch.testing.assert_close(actual, expected, rtol=0, atol=1e-12)
 
 
 def test_vqbet_discretize_keeps_buffers_on_device():
