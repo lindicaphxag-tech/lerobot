@@ -39,14 +39,18 @@ class Pair:
   b,_=self.geom(t);x,y=segment_witness(*self.A,*b);return np.linalg.norm(y-x)
  def lower(self,l,u,mode):
   m=(l+u)/2;h=(u-l)/2;b,d=self.geom(m);x,y=segment_witness(*self.A,*b);r=y-x;dist=np.linalg.norm(r)
-  if mode=='world':return dist-h*self.global_speed,dist
-  if mode=='relative':return dist-h*self.rel_speed,dist
+  # Witness distance is an upper bound, not a safe lower bound in
+  # near-parallel cases. A separating projection is always a lower bound.
+  n=r/dist if dist>0 else np.zeros(3)
+  mid_lower=max(0.,np.min(b@n)-np.max(self.A@n))
+  if mode=='world':return mid_lower-h*self.global_speed,dist
+  if mode=='relative':return mid_lower-h*self.rel_speed,dist
   if mode=='directional':W,A=self.W,self.Acc
   else:
    c=subcurve(self.c,l,u);W=np.max(abs(3*np.diff(c,axis=0)),axis=0)/(u-l);A=np.max(abs(6*np.diff(c,n=2,axis=0)),axis=0)/(u-l)**2
-  v,acc=speed_acc(self.i+1,self.j,self.B,W,A);lb=dist-h*max(v)
+  v,acc=speed_acc(self.i+1,self.j,self.B,W,A);lb=mid_lower-h*max(v)
   if dist>0:
-   n=r/dist;lb=max(lb,np.min(b@n-h*abs(d@n)-.5*h*h*acc)-np.max(self.A@n))
+   lb=max(lb,np.min(b@n-h*abs(d@n)-.5*h*h*acc)-np.max(self.A@n))
   return lb,dist
 def certify(p,radius,mode,maxnodes=600):
  todo=[(0.,1.)];n=0;unknown=False;leaves=[]
