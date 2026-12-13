@@ -43,8 +43,15 @@ def approximate(A,B):
 
 def classify(A,B,radius):
     """Exact witness filter, then exact active-set fallback if inconclusive."""
-    s,t,n=approximate(A,B);l,u=witness_certificate(A,B,s,t,n);r=F(float(radius))**2
-    if l>r:return 'safe',False
-    if u<r:return 'collision',False
+    A=np.asarray(A,dtype=float);B=np.asarray(B,dtype=float)
+    if A.shape!=(2,3) or B.shape!=(2,3) or not np.all(np.isfinite([A,B])) or not math.isfinite(radius) or radius<0:
+        raise ValueError('invalid segment or radius')
+    r=F(float(radius))**2
+    with np.errstate(over='ignore',invalid='ignore',divide='ignore',under='ignore'):
+        s,t,n=approximate(A,B)
+    if np.all(np.isfinite([s,t])) and np.all(np.isfinite(n)):
+        l,u=witness_certificate(A,B,s,t,n)
+        if l>r:return 'safe',False
+        if u<r:return 'collision',False
     d,_=exact_segments(A,B)
     return ('safe' if d>r else 'collision' if d<r else 'contact'),True
