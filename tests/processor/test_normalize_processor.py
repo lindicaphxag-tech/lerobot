@@ -2136,3 +2136,51 @@ def test_stats_reconstruction_after_load_state_dict():
         new_result[TransitionKey.OBSERVATION][OBS_STATE],
     )
     torch.testing.assert_close(original_result[TransitionKey.ACTION], new_result[TransitionKey.ACTION])
+
+
+@pytest.mark.parametrize("dtype", [torch.float16, torch.bfloat16])
+@pytest.mark.parametrize("mode", [NormalizationMode.MEAN_STD, NormalizationMode.MIN_MAX])
+def test_checkpoint_stats_preserve_float32_after_low_precision_input(dtype, mode):
+    features = {OBS_STATE: PolicyFeature(FeatureType.STATE, (2,))}
+    norm_map = {FeatureType.STATE: mode}
+    stats = {
+        OBS_STATE: {
+            "mean": np.array([1.0001, -0.1234567], dtype=np.float32),
+            "std": np.array([0.0002, 0.2345678], dtype=np.float32),
+            "min": np.array([1.0001, -0.1234567], dtype=np.float32),
+            "max": np.array([1.0002, 0.2345678], dtype=np.float32),
+        }
+    }
+    step = NormalizerProcessorStep(features=features, norm_map=norm_map, stats=stats)
+    before = step.state_dict()
+    observation = {OBS_STATE: torch.tensor([1.0, 0.125], dtype=dtype)}
+    step(create_transition(observation=observation))
+    assert step.dtype == dtype
+    saved = step.state_dict()
+    for key, value in before.items():
+        assert saved[key].dtype == torch.float32
+        torch.testing.assert_close(saved[key], value, rtol=0, atol=0)
+    restored = NormalizerProcessorStep(features=features, norm_map=norm_map, stats={})
+    restored.load_state_dict(saved)
+    probe = create_transition(observation={OBS_STATE: torch.tensor([1.00015, 0.125])})
+    fresh = NormalizerProcessorStep(features=features, norm_map=norm_map, stats=stats)
+    torch.testing.assert_close(
+        restored(probe)[TransitionKey.OBSERVATION][OBS_STATE],
+        fresh(probe)[TransitionKey.OBSERVATION][OBS_STATE],
+        rtol=0,
+        atol=0,
+    )
+
+
+def test_checkpoint_preserves_visual_stats_shape_after_dtype_switch():
+    features = {OBS_IMAGE: PolicyFeature(FeatureType.VISUAL, (3, 2, 2))}
+    norm_map = {FeatureType.VISUAL: NormalizationMode.MEAN_STD}
+    stats = {OBS_IMAGE: {"mean": [0.1234567, 0.2345678, 0.3456789], "std": [0.2, 0.3, 0.4]}}
+    step = NormalizerProcessorStep(features=features, norm_map=norm_map, stats=stats)
+    before = step.state_dict()
+    step.to(dtype=torch.bfloat16)
+    after = step.state_dict()
+    for key, value in before.items():
+        assert after[key].shape == (3, 1, 1)
+        assert after[key].dtype == torch.float32
+        torch.testing.assert_close(after[key], value, rtol=0, atol=0)
