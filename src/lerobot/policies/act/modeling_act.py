@@ -211,8 +211,23 @@ class ACTTemporalEnsembler:
         ```
         """
         self.chunk_size = chunk_size
-        self.ensemble_weights = torch.exp(-temporal_ensemble_coeff * torch.arange(chunk_size))
-        self.ensemble_weights_cumsum = torch.cumsum(self.ensemble_weights, dim=0)
+        # Precompute normalized old/new mixture coefficients, not the
+        # unnormalized exponential weights. For negative coefficients the
+        # latter can overflow even though their normalized ratios are finite.
+        m = float(temporal_ensemble_coeff)
+        n = torch.arange(1, chunk_size + 1, dtype=torch.float64)
+        if m == 0:
+            new_weight = 1 / n
+            old_weight = (n - 1) / n
+        elif m > 0:
+            denominator = -torch.expm1(-m * n)
+            new_weight = torch.exp(-m * (n - 1)) * (-math.expm1(-m)) / denominator
+            old_weight = -torch.expm1(-m * (n - 1)) / denominator
+        else:
+            denominator = -torch.expm1(m * n)
+            new_weight = -math.expm1(m) / denominator
+            old_weight = math.exp(m) * (-torch.expm1(m * (n - 1))) / denominator
+        self.ensemble_mix_weights = torch.stack((old_weight, new_weight), dim=-1)
         self.reset()
 
     def reset(self):
@@ -226,8 +241,8 @@ class ACTTemporalEnsembler:
         Takes a (batch, chunk_size, action_dim) sequence of actions, update the temporal ensemble for all
         time steps, and pop/return the next batch of actions in the sequence.
         """
-        self.ensemble_weights = self.ensemble_weights.to(device=actions.device)
-        self.ensemble_weights_cumsum = self.ensemble_weights_cumsum.to(device=actions.device)
+        weight_dtype = torch.float64 if actions.dtype == torch.float64 else torch.float32
+        self.ensemble_mix_weights = self.ensemble_mix_weights.to(device=actions.device, dtype=weight_dtype)
         if self.ensembled_actions is None:
             # Initializes `self._ensembled_action` to the sequence of actions predicted during the first
             # time step of the episode.
@@ -240,9 +255,12 @@ class ACTTemporalEnsembler:
         else:
             # self.ensembled_actions will have shape (batch_size, chunk_size - 1, action_dim). Compute
             # the online update for those entries.
-            self.ensembled_actions *= self.ensemble_weights_cumsum[self.ensembled_actions_count - 1]
-            self.ensembled_actions += actions[:, :-1] * self.ensemble_weights[self.ensembled_actions_count]
-            self.ensembled_actions /= self.ensemble_weights_cumsum[self.ensembled_actions_count]
+            weights = self.ensemble_mix_weights[self.ensembled_actions_count]
+            # Both coefficients are in [0, 1]. Keep arithmetic in at
+            # least float32 and round only once for low-precision actions.
+            self.ensembled_actions = (
+                self.ensembled_actions * weights[..., 0] + actions[:, :-1] * weights[..., 1]
+            ).to(actions.dtype)
             self.ensembled_actions_count = torch.clamp(self.ensembled_actions_count + 1, max=self.chunk_size)
             # The last action, which has no prior online average, needs to get concatenated onto the end.
             self.ensembled_actions = torch.cat([self.ensembled_actions, actions[:, -1:]], dim=1)
