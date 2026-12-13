@@ -1,0 +1,7 @@
+# SweptGuard spatial tree research — 2026-12-13
+
+AI-generated CPU prototype, no production safety qualification or upstream merge. Run OPENBLAS_NUM_THREADS=1 python audit.py and python interval_audit.py. Dependencies NumPy, SciPy, mpmath.
+
+For unit revolute axes and affine joint angles, a path translation term of length L with preceding cumulative absolute angular speed W has speed <= L*W and acceleration <= L*W^2. Cancel common ancestors before accumulating these bounds. Use a fixed midpoint projection direction to bound the relative displacement; this extends planar relative certification to spatial trees.
+
+180 synthetic scenes: world/relative/directional nodes 103244/5698/1260; CPU seconds 8.735/0.538/0.127; unknown 2/0/0; 24300 bound sample checks; 180 prefix invariance checks; maximum world-relative distance discrepancy 1.11e-15. Separate 30 scenes: mpmath interval reverse-order Rodrigues FK replay, 15 safe and 15 collision witnesses, all passed, 674 interval nodes, 1.256 s. Replay uses mathematically normalized axes. Local reference is dense sampling plus local optimization, not a global oracle. Interval replay relies on mpmath, not a formally verified library. Float64 search alone is not directed-rounded. Sphere geometry and synthetic data only; no actual URDF, mesh, physical robot, LARC/MoveIt/cuRobo benchmark. World baseline uses the same relative midpoint evaluation with the looser world speed bound, making it a bound ablation. Timings are one CPU run. Source transcribed for remote; run again to confirm. 
