@@ -185,10 +185,17 @@ class _NormalizationMixin:
             A flat dictionary mapping from `'feature_name.stat_name'` to the
             corresponding statistics tensor on the CPU.
         """
+        # The live cache follows the most recent input dtype. Persist the
+        # canonical statistics instead, in the float32 format used by
+        # load_state_dict, so low-precision inference cannot quantize a checkpoint.
+        stats = to_tensor(self.stats, device="cpu", dtype=torch.float32)
         flat: dict[str, Tensor] = {}
-        for key, sub in self._tensor_stats.items():
+        for key, sub in stats.items():
+            feature = self.features.get(key)
             for stat_name, tensor in sub.items():
-                flat[f"{key}.{stat_name}"] = tensor.cpu()  # Always save to CPU
+                if feature is not None and feature.type == FeatureType.VISUAL and tensor.ndim == 1:
+                    tensor = tensor.reshape(-1, 1, 1)
+                flat[f"{key}.{stat_name}"] = tensor
         return flat
 
     def load_state_dict(self, state: dict[str, Tensor]) -> None:
