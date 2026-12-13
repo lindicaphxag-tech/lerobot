@@ -6,7 +6,7 @@ import math
 import numpy as np
 
 def vec(x):
-    return tuple(F(float(t)) for t in x)
+    return tuple(F(t) if isinstance(t,F) else F(float(t)) for t in x)
 def sub(a,b):return tuple(x-y for x,y in zip(a,b))
 def add(a,b):return tuple(x+y for x,y in zip(a,b))
 def mul(a,s):return tuple(x*s for x in a)
