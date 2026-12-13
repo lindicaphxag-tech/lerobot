@@ -227,7 +227,8 @@ class ACTTemporalEnsembler:
             denominator = -torch.expm1(m * n)
             new_weight = -math.expm1(m) / denominator
             old_weight = math.exp(m) * (-torch.expm1(m * (n - 1))) / denominator
-        self.ensemble_mix_weights = torch.stack((old_weight, new_weight), dim=-1)
+        self._ensemble_mix_weights_fp64 = torch.stack((old_weight, new_weight), dim=-1)
+        self.ensemble_mix_weights = self._ensemble_mix_weights_fp64
         self.reset()
 
     def reset(self):
@@ -242,11 +243,14 @@ class ACTTemporalEnsembler:
         time steps, and pop/return the next batch of actions in the sequence.
         """
         weight_dtype = torch.float64 if actions.dtype == torch.float64 else torch.float32
-        self.ensemble_mix_weights = self.ensemble_mix_weights.to(device=actions.device, dtype=weight_dtype)
+        if self.ensemble_mix_weights.device != actions.device or self.ensemble_mix_weights.dtype != weight_dtype:
+            self.ensemble_mix_weights = self._ensemble_mix_weights_fp64.to(
+                device=actions.device, dtype=weight_dtype
+            )
         if self.ensembled_actions is None:
             # Initializes `self._ensembled_action` to the sequence of actions predicted during the first
             # time step of the episode.
-            self.ensembled_actions = actions.clone()
+            self.ensembled_actions = actions.to(weight_dtype).clone()
             # Note: The last dimension is unsqueeze to make sure we can broadcast properly for tensor
             # operations later.
             self.ensembled_actions_count = torch.ones(
@@ -256,14 +260,16 @@ class ACTTemporalEnsembler:
             # self.ensembled_actions will have shape (batch_size, chunk_size - 1, action_dim). Compute
             # the online update for those entries.
             weights = self.ensemble_mix_weights[self.ensembled_actions_count]
-            # Both coefficients are in [0, 1]. Keep arithmetic in at
-            # least float32 and round only once for low-precision actions.
+            # Keep the running state in at least float32. Rounding after
+            # every update accumulates errors over long action chunks.
             self.ensembled_actions = (
                 self.ensembled_actions * weights[..., 0] + actions[:, :-1] * weights[..., 1]
-            ).to(actions.dtype)
+            )
             self.ensembled_actions_count = torch.clamp(self.ensembled_actions_count + 1, max=self.chunk_size)
             # The last action, which has no prior online average, needs to get concatenated onto the end.
-            self.ensembled_actions = torch.cat([self.ensembled_actions, actions[:, -1:]], dim=1)
+            self.ensembled_actions = torch.cat(
+                [self.ensembled_actions, actions[:, -1:].to(self.ensembled_actions.dtype)], dim=1
+            )
             self.ensembled_actions_count = torch.cat(
                 [self.ensembled_actions_count, torch.ones_like(self.ensembled_actions_count[-1:])]
             )
@@ -273,7 +279,7 @@ class ACTTemporalEnsembler:
             self.ensembled_actions[:, 1:],
             self.ensembled_actions_count[1:],
         )
-        return action
+        return action.to(actions.dtype)
 
 
 class ACT(nn.Module):
