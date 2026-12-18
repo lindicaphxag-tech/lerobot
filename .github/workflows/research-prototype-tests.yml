@@ -21,3 +21,6 @@ jobs:
       - name: Run standard-library tests
         working-directory: research/DECA
         run: python -m unittest -v
+      - name: Run randomized remapping experiment
+        working-directory: research/DECA
+        run: python experiments/deca_remap_mc.py
