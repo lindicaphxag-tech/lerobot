@@ -29,3 +29,14 @@ A passing unit suite validates these primitives only; it does not establish cros
 ## CI status
 
 The focused GitHub Actions workflow is installed on the fork default branch and this research branch. Check the PR checks for the exact current head before treating the prototype tests as passing.
+
+
+## Randomized experiment
+
+Run from this directory:
+
+```bash
+python experiments/deca_remap_mc.py
+```
+
+The fixed-seed run covers 50,000 randomized joint-order/sign/offset combinations and compares normalized state/action traces. The recorded result is in `experiments/results/remap_monte_carlo.json`: 0 equivalence failures and maximum normalized absolute error 4.44e-16. This is a reference-model property check, not a simulator or physical-robot experiment.
