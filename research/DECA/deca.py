@@ -122,3 +122,18 @@ def dependency_aware_reduce(items:list[Any],depends_on:dict[Any,set[Any]],fails:
             candidate=[x for x in current if x!=item]
             if candidate and fails(candidate): current=candidate; changed=True
     return current
+
+
+def audit_execution(contract_a: Contract, trace_a: Trace, contract_b: Contract, trace_b: Trace, *, time_tolerance: float = 1e-6, value_tolerance: float = 1e-6) -> dict[str, Any]:
+    """Audit traces after explicit joint-semantic normalization; fail closed on unknown contracts."""
+    status, reasons = contract_a.compatibility(contract_b)
+    if status != "COMPATIBLE":
+        return {"status": status, "contract_reasons": reasons, "trace_comparison": None}
+    try:
+        normalized_states = tuple(contract_b.remap_joint_vector(row, contract_a) for row in trace_b.states)
+        normalized_actions = tuple(contract_b.remap_joint_vector(row, contract_a) for row in trace_b.actions)
+    except ValueError as exc:
+        return {"status": "INVALID", "contract_reasons": [str(exc)], "trace_comparison": None}
+    normalized_b = Trace(trace_b.times, normalized_states, normalized_actions, trace_b.events)
+    comparison = compare_traces(trace_a, normalized_b, time_tolerance=time_tolerance, value_tolerance=value_tolerance)
+    return {"status": comparison["status"], "contract_reasons": [], "trace_comparison": comparison}
