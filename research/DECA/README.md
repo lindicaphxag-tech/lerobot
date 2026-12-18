@@ -1,0 +1,26 @@
+# DECA reference prototype
+
+Pure-Python, CPU-only research prototype. Not a robot safety certification tool.
+
+## Run tests
+
+From this directory:
+
+```bash
+python -m unittest -v
+```
+
+The current regression suite covers:
+- explicit joint-name reordering, sign and offset remapping;
+- fail-closed handling of unknown provenance and incompatible frames;
+- timestamp monotonicity and bounded same-index trace comparison (no DTW time warping);
+- discrete event mismatches;
+- classic ddmin and prerequisite-aware deletion.
+
+## Current implementation boundary
+
+Implemented: contract validation, safe joint-vector remapping, trace validation/differencing, deterministic ddmin and dependency-aware greedy reduction.
+
+Not yet implemented: ROS 2 / LeRobot simulator adapters, real robot log ingestion, multi-rate interpolation, physical frame-transform composition, collision semantics, randomized fault-injection benchmark, statistical evaluation.
+
+A passing unit suite validates these primitives only; it does not establish cross-robot generalization or real-world safety.
