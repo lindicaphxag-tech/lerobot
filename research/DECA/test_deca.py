@@ -15,6 +15,14 @@ class TestContract(unittest.TestCase):
     def test_duplicate_names_invalid(self): self.assertIn("duplicate_joint_names",contract(names=("x","x")).validate())
 
 class TestTrace(unittest.TestCase):
+    def test_joint_order_difference_is_normalized(self):
+        ca, cb = contract(), contract(names=("j2", "j1"))
+        a = Trace((0.,), ((1., 2.),), ((.1, .2),))
+        b = Trace((0.,), ((2., 1.),), ((.2, .1),))
+        self.assertEqual(audit_execution(ca, a, cb, b)["status"], "EQUIVALENT")
+    def test_frame_mismatch_fails_closed(self):
+        a = Trace((0.,), ((1., 2.),), ((.1, .2),))
+        self.assertEqual(audit_execution(contract(), a, contract(frame="world"), a)["status"], "INCOMPATIBLE")
     def test_equal(self):
         t=Trace((0.,1.),((0.,),(1.,)),((.1,),(.2,)),(Event(1.,"grasp",True),))
         self.assertEqual(compare_traces(t,t)["status"],"EQUIVALENT")
