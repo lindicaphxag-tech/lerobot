@@ -1,0 +1,8 @@
+{
+  "experiment": "randomized_joint_semantic_equivalence",
+  "seed": 20261218,
+  "trials": 50000,
+  "failures": 0,
+  "max_normalized_abs_delta": 4.440892098500626e-16,
+  "scope": "randomized contract/trace property check; not robot hardware validation"
+}
