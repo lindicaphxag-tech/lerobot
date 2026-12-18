@@ -24,3 +24,8 @@ Implemented: contract validation, safe joint-vector remapping, trace validation/
 Not yet implemented: ROS 2 / LeRobot simulator adapters, real robot log ingestion, multi-rate interpolation, physical frame-transform composition, collision semantics, randomized fault-injection benchmark, statistical evaluation.
 
 A passing unit suite validates these primitives only; it does not establish cross-robot generalization or real-world safety.
+
+
+## CI status
+
+The focused GitHub Actions workflow is installed on the fork default branch and this research branch. Check the PR checks for the exact current head before treating the prototype tests as passing.
