@@ -14,6 +14,13 @@ class TestContract(unittest.TestCase):
     def test_mismatch_incompatible(self): self.assertEqual(contract().compatibility(contract(frame="world"))[0],"INCOMPATIBLE")
     def test_duplicate_names_invalid(self): self.assertIn("duplicate_joint_names",contract(names=("x","x")).validate())
 
+    def test_conflicting_provenance_fails_closed(self):
+        a=contract(provenance={"robot_description":"CONFLICT"})
+        self.assertEqual(a.compatibility(contract())[0],"INCOMPATIBLE")
+    def test_vector_length_mismatch_rejected(self):
+        with self.assertRaises(ValueError):
+            contract().remap_joint_vector((1.0,),contract())
+
 class TestTrace(unittest.TestCase):
     def test_joint_order_difference_is_normalized(self):
         ca, cb = contract(), contract(names=("j2", "j1"))
