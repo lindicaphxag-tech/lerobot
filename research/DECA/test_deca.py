@@ -1,5 +1,5 @@
 import unittest
-from deca import Contract,Event,Trace,compare_traces,ddmin,dependency_aware_reduce
+from deca import Contract,Event,Trace,compare_traces,ddmin,dependency_aware_reduce,audit_execution
 
 def contract(names=("j1","j2"),signs=(1,1),offsets=(0.,0.),**kw):
     fields=dict(frame="base",position_unit="m",angle_unit="rad",joint_names=names,joint_signs=signs,joint_offsets=offsets,control_hz=50.,interpolation="linear",gripper_convention="open_positive",provenance={"robot_description":"KNOWN","controller_config":"KNOWN"})
