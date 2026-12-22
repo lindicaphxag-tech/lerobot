@@ -1,0 +1,96 @@
+{
+ "clean": {
+  "deca": 0.0,
+  "raw_rmse": 1.0,
+  "dtw": 1.0,
+  "bounded_time_raw": 1.0,
+  "raw_rmse_paired": 0.0,
+  "raw_rmse_median": 1.096754,
+  "raw_rmse_paired_median": 0.0
+ },
+ "sign_flip": {
+  "deca": 1.0,
+  "raw_rmse": 1.0,
+  "dtw": 1.0,
+  "bounded_time_raw": 1.0,
+  "raw_rmse_paired": 1.0,
+  "raw_rmse_median": 1.15217,
+  "raw_rmse_paired_median": 0.78378121
+ },
+ "offset_step": {
+  "deca": 1.0,
+  "raw_rmse": 1.0,
+  "dtw": 1.0,
+  "bounded_time_raw": 1.0,
+  "raw_rmse_paired": 1.0,
+  "raw_rmse_median": 1.211239,
+  "raw_rmse_paired_median": 0.1
+ },
+ "scale_deg": {
+  "deca": 1.0,
+  "raw_rmse": 1.0,
+  "dtw": 1.0,
+  "bounded_time_raw": 1.0,
+  "raw_rmse_paired": 1.0,
+  "raw_rmse_median": 47.578666,
+  "raw_rmse_paired_median": 47.06341
+ },
+ "joint_swap": {
+  "deca": 1.0,
+  "raw_rmse": 1.0,
+  "dtw": 1.0,
+  "bounded_time_raw": 1.0,
+  "raw_rmse_paired": 1.0,
+  "raw_rmse_median": 1.139251,
+  "raw_rmse_paired_median": 0.60816954
+ },
+ "time_shift": {
+  "deca": 1.0,
+  "raw_rmse": 1.0,
+  "dtw": 1.0,
+  "bounded_time_raw": 1.0,
+  "raw_rmse_paired": 0.0,
+  "raw_rmse_median": 1.118397,
+  "raw_rmse_paired_median": 0.0
+ },
+ "event_delay": {
+  "deca": 1.0,
+  "raw_rmse": 1.0,
+  "dtw": 1.0,
+  "bounded_time_raw": 1.0,
+  "raw_rmse_paired": 0.0,
+  "raw_rmse_median": 1.256239,
+  "raw_rmse_paired_median": 0.0
+ },
+ "drop_event": {
+  "deca": 1.0,
+  "raw_rmse": 1.0,
+  "dtw": 1.0,
+  "bounded_time_raw": 1.0,
+  "raw_rmse_paired": 0.0,
+  "raw_rmse_median": 1.14435,
+  "raw_rmse_paired_median": 0.0
+ },
+ "tiny_noise": {
+  "deca": 0.0,
+  "raw_rmse": 1.0,
+  "dtw": 1.0,
+  "bounded_time_raw": 1.0,
+  "raw_rmse_paired": 0.0,
+  "raw_rmse_median": 1.11172,
+  "raw_rmse_paired_median": 1e-08
+ },
+ "truncate": {
+  "deca": 1.0,
+  "raw_rmse": 1.0,
+  "dtw": 1.0,
+  "bounded_time_raw": 1.0,
+  "raw_rmse_paired": 0.0,
+  "raw_rmse_median": 1.24346,
+  "raw_rmse_paired_median": 0.0
+ },
+ "reducer": {
+  "ddmin_len": 2,
+  "dep_reduce_len": 4
+ }
+}

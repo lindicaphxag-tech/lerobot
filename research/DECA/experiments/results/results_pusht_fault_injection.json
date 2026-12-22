@@ -1,0 +1,62 @@
+{
+ "clean": {
+  "deca": 0.0,
+  "raw_rmse": 1.0,
+  "raw_rmse_paired": 0.0,
+  "paired_rmse_median": 0.0
+ },
+ "sign_flip": {
+  "deca": 1.0,
+  "raw_rmse": 1.0,
+  "raw_rmse_paired": 1.0,
+  "paired_rmse_median": 198.710699
+ },
+ "offset_step": {
+  "deca": 1.0,
+  "raw_rmse": 1.0,
+  "raw_rmse_paired": 1.0,
+  "paired_rmse_median": 0.67082
+ },
+ "scale_deg": {
+  "deca": 1.0,
+  "raw_rmse": 1.0,
+  "raw_rmse_paired": 1.0,
+  "paired_rmse_median": 6277.351998
+ },
+ "joint_swap": {
+  "deca": 1.0,
+  "raw_rmse": 1.0,
+  "raw_rmse_paired": 1.0,
+  "paired_rmse_median": 168.276024
+ },
+ "time_shift": {
+  "deca": 1.0,
+  "raw_rmse": 1.0,
+  "raw_rmse_paired": 0.0,
+  "paired_rmse_median": 0.0
+ },
+ "event_delay": {
+  "deca": 1.0,
+  "raw_rmse": 1.0,
+  "raw_rmse_paired": 0.0,
+  "paired_rmse_median": 0.0
+ },
+ "drop_event": {
+  "deca": 1.0,
+  "raw_rmse": 1.0,
+  "raw_rmse_paired": 0.0,
+  "paired_rmse_median": 0.0
+ },
+ "truncate": {
+  "deca": 1.0,
+  "raw_rmse": 1.0,
+  "raw_rmse_paired": 0.0,
+  "paired_rmse_median": 0.0
+ },
+ "tiny_noise": {
+  "deca": 0.0,
+  "raw_rmse": 1.0,
+  "raw_rmse_paired": 0.0,
+  "paired_rmse_median": 0.0
+ }
+}
