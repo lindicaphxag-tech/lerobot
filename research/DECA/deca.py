@@ -22,8 +22,11 @@ class Contract:
     interpolation: str | None
     gripper_convention: str | None
     provenance: dict[str, str] = field(default_factory=dict)
+    action_semantics: str = "absolute_position"
     def validate(self) -> list[str]:
         errors=[]
+        if self.action_semantics not in ("absolute_position", "delta_position"): errors.append("unknown_action_semantics")
+        if not self.joint_names: errors.append("empty_joint_names")
         if len(set(self.joint_names)) != len(self.joint_names): errors.append("duplicate_joint_names")
         if len(self.joint_signs) != len(self.joint_names): errors.append("joint_sign_length")
         if len(self.joint_offsets) != len(self.joint_names): errors.append("joint_offset_length")
@@ -35,12 +38,13 @@ class Contract:
         return errors
     def compatibility(self, other: "Contract") -> tuple[str,list[str]]:
         reasons=self.validate()+other.validate()
-        for name in ("frame","position_unit","angle_unit","control_hz","interpolation","gripper_convention"):
+        for name in ("frame","position_unit","angle_unit","control_hz","interpolation","gripper_convention","action_semantics"):
             a,b=getattr(self,name),getattr(other,name)
             if a is None or b is None: reasons.append(f"unknown:{name}")
             elif a != b: reasons.append(f"mismatch:{name}:{a}!={b}")
         if set(self.joint_names) != set(other.joint_names): reasons.append("joint_set_mismatch")
-        for name in set(self.provenance)|set(other.provenance):
+        if not self.provenance or not other.provenance: reasons.append("unknown_provenance:missing")
+        for name in sorted(set(self.provenance)|set(other.provenance)):
             a,b=self.provenance.get(name,"UNKNOWN"),other.provenance.get(name,"UNKNOWN")
             if a=="CONFLICT" or b=="CONFLICT": reasons.append(f"conflict:{name}")
             elif a=="UNKNOWN" or b=="UNKNOWN": reasons.append(f"unknown_provenance:{name}")
@@ -52,8 +56,25 @@ class Contract:
         if status!="COMPATIBLE": raise ValueError(f"contracts not safely comparable: {status}: {reasons}")
         values=tuple(float(v) for v in values)
         if len(values)!=len(self.joint_names): raise ValueError("source vector length mismatch")
+        if not all(isfinite(v) for v in values): raise ValueError("nonfinite source vector")
         source={n:values[i]*self.joint_signs[i]+self.joint_offsets[i] for i,n in enumerate(self.joint_names)}
-        return tuple((source[n]-target.joint_offsets[i])*target.joint_signs[i] for i,n in enumerate(target.joint_names))
+        mapped = tuple((source[n]-target.joint_offsets[i])*target.joint_signs[i] for i,n in enumerate(target.joint_names))
+        if not all(isfinite(v) for v in mapped): raise ValueError("nonfinite remapped vector")
+        return mapped
+
+    def remap_action_vector(self, values: Iterable[float], target: "Contract") -> tuple[float, ...]:
+        """Absolute targets are affine; displacement actions are linear."""
+        if self.action_semantics == "absolute_position":
+            return self.remap_joint_vector(values, target)
+        status, reasons = self.compatibility(target)
+        if status != "COMPATIBLE":
+            raise ValueError(f"contracts not safely comparable: {status}: {reasons}")
+        values = tuple(float(v) for v in values)
+        if len(values) != len(self.joint_names) or not all(isfinite(v) for v in values):
+            raise ValueError("invalid action vector")
+        physical = {n: values[i] * self.joint_signs[i] for i, n in enumerate(self.joint_names)}
+        return tuple(physical[n] * target.joint_signs[i] for i, n in enumerate(target.joint_names))
+
 
 @dataclass(frozen=True)
 class Event:
@@ -69,6 +90,7 @@ class Trace:
     events: tuple[Event,...]=()
     def validate(self) -> list[str]:
         e=[]
+        if not self.times: e.append("empty_trace")
         if len(self.times)!=len(self.states) or len(self.times)!=len(self.actions): e.append("length_mismatch")
         if any(not isfinite(t) for t in self.times): e.append("nonfinite_time")
         if any(b<=a for a,b in zip(self.times,self.times[1:])): e.append("non_monotonic_time")
@@ -84,6 +106,8 @@ def _max_abs_delta(a: tuple[tuple[float,...],...],b: tuple[tuple[float,...],...]
 def compare_traces(a: Trace,b: Trace,*,time_tolerance:float=1e-6,value_tolerance:float=1e-6) -> dict[str,Any]:
     """Compare same-index timestamps with bounded tolerance; never warp time."""
     errors=a.validate()+b.validate()
+    if not isfinite(time_tolerance) or time_tolerance < 0: errors.append("invalid_time_tolerance")
+    if not isfinite(value_tolerance) or value_tolerance < 0: errors.append("invalid_value_tolerance")
     if errors: return {"status":"INVALID","errors":sorted(set(errors))}
     if len(a.times)!=len(b.times): return {"status":"DIFFERENT","reason":"sample_count","a_samples":len(a.times),"b_samples":len(b.times)}
     dt=max((abs(x-y) for x,y in zip(a.times,b.times)),default=0.0)
@@ -129,9 +153,11 @@ def audit_execution(contract_a: Contract, trace_a: Trace, contract_b: Contract, 
     status, reasons = contract_a.compatibility(contract_b)
     if status != "COMPATIBLE":
         return {"status": status, "contract_reasons": reasons, "trace_comparison": None}
+    if any(len(row) != len(contract_a.joint_names) for row in trace_a.states + trace_a.actions):
+        return {"status": "INVALID", "contract_reasons": ["source_trace_dimension"], "trace_comparison": None}
     try:
         normalized_states = tuple(contract_b.remap_joint_vector(row, contract_a) for row in trace_b.states)
-        normalized_actions = tuple(contract_b.remap_joint_vector(row, contract_a) for row in trace_b.actions)
+        normalized_actions = tuple(contract_b.remap_action_vector(row, contract_a) for row in trace_b.actions)
     except ValueError as exc:
         return {"status": "INVALID", "contract_reasons": [str(exc)], "trace_comparison": None}
     normalized_b = Trace(trace_b.times, normalized_states, normalized_actions, trace_b.events)
