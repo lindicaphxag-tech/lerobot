@@ -9,13 +9,13 @@ JOINTS = ('shoulder', 'elbow', 'wrist', 'gripper')
 def make_pair(rng):
     A = Contract(frame='base', position_unit='m', angle_unit='rad', joint_names=JOINTS,
                  joint_signs=(1, 1, 1, 1), joint_offsets=(0.0, 0.0, 0.0, 0.0),
-                 control_hz=50.0, interpolation='linear', gripper_convention='open=1', provenance={})
+                 control_hz=50.0, interpolation='linear', gripper_convention='open=1', provenance={"experiment_contract": "KNOWN"})
     perm = list(JOINTS); rng.shuffle(perm)
     signs = tuple(rng.choice((-1, 1)) for _ in JOINTS)
     offs = tuple(round(rng.uniform(-0.5, 0.5), 3) for _ in JOINTS)
     B = Contract(frame='base', position_unit='m', angle_unit='rad', joint_names=tuple(perm),
                  joint_signs=signs, joint_offsets=offs, control_hz=50.0, interpolation='linear',
-                 gripper_convention='open=1', provenance={})
+                 gripper_convention='open=1', provenance={"experiment_contract": "KNOWN"})
     return A, B
 
 
