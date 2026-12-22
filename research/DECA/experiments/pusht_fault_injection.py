@@ -12,13 +12,13 @@ NAMES = ('agent_x', 'agent_y', 'block_x', 'block_y', 'block_theta')
 def make_contracts(rng):
     A = Contract(frame='world', position_unit='px', angle_unit='rad', joint_names=NAMES,
                  joint_signs=(1, 1, 1, 1, 1), joint_offsets=(0.0,) * 5, control_hz=10.0,
-                 interpolation='linear', gripper_convention='none', provenance={})
+                 interpolation='linear', gripper_convention='none', provenance={"experiment_contract": "KNOWN"})
     perm = list(NAMES); rng.shuffle(perm)
     signs = tuple(rng.choice((-1, 1)) for _ in NAMES)
     offs = tuple(round(rng.uniform(-3.0, 3.0), 2) for _ in NAMES)
     B = Contract(frame='world', position_unit='px', angle_unit='rad', joint_names=tuple(perm),
                  joint_signs=signs, joint_offsets=offs, control_hz=10.0,
-                 interpolation='linear', gripper_convention='none', provenance={})
+                 interpolation='linear', gripper_convention='none', provenance={"experiment_contract": "KNOWN"})
     return A, B
 
 
